@@ -1,0 +1,14 @@
+# 月の占い
+
+> 生年月日から月星座・相性・数秘術を無料で診断するサイト。月の位置は天文計算で求め、星座が切り替わる日は時刻まで表示する。いまの月の星座と月齢、次の新月・満月も毎日わかる。入力は端末の中で計算する。
+
+## 主なページ
+- [トップ(いまの月の星座・月齢・次の新月と満月)](https://tsuki.clawtechjp.com/)
+- [月星座の診断](https://tsuki.clawtechjp.com/tsuki.html)
+- [相性の診断](https://tsuki.clawtechjp.com/aisho.html)
+- [数秘術の診断](https://tsuki.clawtechjp.com/suuhi.html)
+
+## 注意
+- 占いは娯楽として提供している。月の位置と月齢は天文計算による値。
+- このサイトについて: https://tsuki.clawtechjp.com/about.html / プライバシー: https://tsuki.clawtechjp.com/privacy.html
+- サイトマップ: https://tsuki.clawtechjp.com/sitemap.xml
