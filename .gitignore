@@ -5,5 +5,3 @@ secrets/
 _build/img/
 _build/__pycache__/
 _build/cache/
-# 楽天の宿データ: クレジット表示と出口(4/4)を入れるまで公開しない
-data/kippoui/areas.json

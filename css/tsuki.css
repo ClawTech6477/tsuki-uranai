@@ -70,3 +70,42 @@ html,body{overflow-x:hidden}
 .kp-table td,.kp-table th{white-space:normal}
 .kp-links{list-style:none;padding:0;margin:var(--ct-s-3) 0;display:flex;flex-wrap:wrap;gap:var(--ct-s-2)}
 .kp-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--ct-s-4);border:1px solid var(--ct-line);border-radius:var(--ct-r-pill);text-decoration:none;color:inherit;font-size:var(--ct-fs-sm)}
+/* 吉方位 第2版(2026-12-09): 行き先と宿・本命星の計算・方位図 */
+.kp-list{padding-left:1.2em;margin:var(--ct-s-3) 0;display:grid;gap:var(--ct-s-2);max-width:var(--ct-measure)}
+.kp-steps{counter-reset:kp;list-style:none;padding:0;margin:var(--ct-s-4) 0;display:grid;gap:var(--ct-s-3);max-width:var(--ct-measure)}
+.kp-steps li{counter-increment:kp;position:relative;padding-left:44px;min-height:32px}
+.kp-steps li::before{content:counter(kp);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ct-accent-soft);color:var(--ct-accent);font-weight:700;display:grid;place-items:center;font-family:var(--ct-font-num)}
+.kp-steps b{display:block}
+.kp-birth,.kp-find{display:grid;gap:var(--ct-s-3);margin:var(--ct-s-3) 0;max-width:640px}
+.kp-birth label,.kp-find label{display:grid;gap:4px;font-size:var(--ct-fs-sm);font-weight:600;min-width:0}
+.kp-f-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--ct-s-3)}
+.kp-find .kp-check{display:flex;align-items:center;gap:var(--ct-s-2);min-height:48px;font-weight:500}
+.kp-check input{width:22px;height:22px;accent-color:var(--ct-accent)}
+.kp-born-res{font-size:var(--ct-fs-lg);margin:var(--ct-s-3) 0}
+.kp-pr-note{font-size:var(--ct-fs-sm);color:var(--ct-text-2);max-width:var(--ct-measure)}
+.kp-find-head{display:grid;gap:var(--ct-s-4);align-items:center;margin:var(--ct-s-5) 0 var(--ct-s-3)}
+@media (min-width:720px){.kp-find-head{grid-template-columns:300px 1fr}}
+.kp-find-sum{font-size:var(--ct-fs-md);margin:0 0 var(--ct-s-2)}
+.kp-compass{width:100%;max-width:300px;height:auto;display:block;margin:0 auto}
+.kp-sec{fill:var(--ct-surface-2);stroke:var(--ct-line-strong);stroke-width:1}
+.kp-sec--good{fill:var(--ct-ok-soft);stroke:var(--ct-ok)}
+.kp-ring{fill:none;stroke:var(--ct-line-strong);stroke-dasharray:3 4}
+.kp-dot{fill:var(--ct-text-3);opacity:.45}.kp-dot--ok{fill:var(--ct-ok);opacity:1}
+.kp-home{fill:var(--ct-accent)}
+.kp-cmp-t{font-size:12px;fill:var(--ct-text-2);text-anchor:middle;font-weight:600}
+.kp-cmp-s{font-size:9px;fill:var(--ct-text-3)}
+.kp-dir-h{margin-top:var(--ct-s-6)}.kp-dir-n{font-size:var(--ct-fs-sm);font-weight:500;color:var(--ct-text-2)}
+.kp-areas{list-style:none;padding:0;margin:var(--ct-s-3) 0;display:grid;gap:var(--ct-s-3)}
+.kp-area{background:var(--ct-surface);border-radius:var(--ct-r-lg);box-shadow:var(--ct-shadow-1);padding:var(--ct-s-4)}
+.kp-area-h{display:flex;flex-wrap:wrap;gap:var(--ct-s-2);align-items:center;margin-bottom:var(--ct-s-2)}
+.kp-area-h .ct-num{color:var(--ct-text-2);font-size:var(--ct-fs-sm)}
+.kp-hotels{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.kp-hotels a{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:var(--ct-s-3);align-items:center;min-height:64px;padding:4px;border-radius:var(--ct-r-md);color:inherit;text-decoration:none;transition:background var(--ct-dur-1) var(--ct-ease)}
+.kp-hotels a:hover,.kp-hotels a:focus-visible{background:var(--ct-surface-2)}
+.kp-hotels img{grid-row:1/3;width:56px;height:56px;object-fit:cover;border-radius:var(--ct-r-sm);background:var(--ct-surface-2)}
+.kp-h-n{font-weight:600;color:var(--ct-link);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;grid-column:2}
+.kp-h-m{font-size:var(--ct-fs-xs);color:var(--ct-text-2);grid-column:2}
+.kp-more-btn{margin-top:var(--ct-s-2)}
+.kp-credit{margin-top:var(--ct-s-5)}
+@media (prefers-reduced-motion:reduce){.kp-hotels a{transition:none}}
+.kp-matrix th,.kp-matrix td{font-size:var(--ct-fs-xs);white-space:nowrap}
