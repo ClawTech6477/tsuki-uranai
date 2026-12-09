@@ -1,0 +1,5 @@
+{
+ "_doc": "出口の置き場ごとの出す/止める(aff_exit.py learn が GA4 の cta_view/cta_click link_id=tk_slot_<slot> から書く)。止める線: 表示300回以上で平滑クリック率が他の置き場の平均の1/4未満。戻す線: 平均の半分以上。ループ台帳 tsuki_fortune_exit",
+ "slots": {"result": {"on": true}, "end": {"on": true}, "kyou": {"on": true}, "faq": {"on": true}},
+ "updated": "2026-12-09"
+}

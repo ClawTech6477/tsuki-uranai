@@ -106,6 +106,8 @@ def page(fname, title, desc, h1, lead, body, ld, crumb, hero=None):
                f'<h1 class="ct-h1">{h1}</h1>\n<p class="ct-lead">{lead}</p>\n</section>')
     # 読了バー(11)・数字の数え上げ(04)は共通の ct-motion.js。方位盤・行き先の点の動きは kippoui.js と tsuki.css
     foot = foot.replace("</body>", '<script defer src="https://clawtechjp.com/ui/ct-motion.js"></script>\n</body>', 1)
+    if "js/aff.js" not in foot:
+        foot = foot.replace("</body>", '<script defer src="js/aff.js"></script>\n</body>', 1)
     html = (head.replace("<body>", '<body>\n<div class="ct-readbar" data-ct-progress aria-hidden="true"></div>', 1)
             + '<main id="main" class="ct-container">\n' + top + f'\n{body}\n</main>' + foot)
     out = ROOT / fname
@@ -629,28 +631,16 @@ def mean_html(h):
 # ---------- 2026-12-09 第3版: ココナラ電話占い(A8 s00000012624002・掲載サイト 007=tsuki で発行したリンク) ----------
 # 置き場: 凶方位の段の終わりと、よくある質問の直後(方角で迷った時の次の一手)。PR 表記+rel=sponsored+site_click(program=coconala_tel)
 # A8 の決まり: 広告とわかる表示を最初の画面に置く(夜空の帯の上)・リンクは発行したまま変えない・掲載URLは公開後に提出
-TEL_URL = "https://px.a8.net/svt/ejp?a8mat=4BGGBB+3O6DPE+2PEO+BWVTE"
-TEL_IMP = "https://www15.a8.net/0.gif?a8mat=4BGGBB+3O6DPE+2PEO+BWVTE"
-TEL_TEXT = {
-    "kyou": ("凶方位に引っ越すことになった時は", "転勤や家の事情で凶方位へ移ることが決まった、家族の本命星で吉方位が重ならない。そんな時は、九星気学を扱う占い師に電話で事情を話して、時期や方位除けの考え方を聞く方法もあります。"),
-    "faq": ("このページで決めきれない時は", "流派で答えが分かれる境目の方角や、自分の事情に当てはめた時の考え方は、九星気学を扱う占い師に電話で聞くこともできます。"),
-}
-TEL_NOTE = {
-    "kyou": "ココナラは、登録している占い師に電話で相談できるサービスです(運営 株式会社ココナラ)。料金は占い師ごとに1分あたりで決まっていて、相談の前に画面で確かめられます。リンクから申し込まれると運営者に紹介料が入ります。",
-    "faq": "相談の料金は占い師ごとに違います。広告のリンクです(申し込みがあると運営者に紹介料が入ります)。",
-}
+# リンク・文言・並びは _build/aff_exit.py と _build/aff_links.js が正(ここに直書きしない)
 PHONE_SVG = ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
              '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>')
 
 
 def tel_box(kind):
-    h, b = TEL_TEXT[kind]
-    return (f'<aside class="kp-tel ct-card--lift" aria-label="電話で相談できるサービス(広告)"><div class="kp-tel__ic">{PHONE_SVG}</div><div class="kp-tel__body">'
-            f'<p class="kp-tel__h"><span class="ct-pr">PR</span> {h}</p><p class="kp-tel__b">{b}</p>'
-            f'<a class="kp-tel__a" href="{TEL_URL}" rel="nofollow sponsored noopener" target="_blank" data-aff="coconala_tel" data-src="{kind}">電話占い【ココナラ】を見る</a>'
-            f'<img class="kp-imp" border="0" width="1" height="1" src="{TEL_IMP}" alt="">'
-            f'<p class="kp-tel__n">{TEL_NOTE[kind]}</p>'
-            '</div></aside>')
+    """2026-12-09 午後: 出口は aff_exit.py(リンク表 aff_links.js・案件の並び・置き場の学習)に一本化。印の間を apply が描き直す"""
+    import aff_exit
+    return aff_exit.box(kind, "kippoui")
+
 
 HOWTO = ('<section class="ct-section"><h2 class="ct-h2">方角の測り方で結果が変わる3つの点</h2><div class="ct-body">'
          '<p><b>1. どこから測るか。</b>ふだん寝起きしている自宅が起点です。都道府県庁や最寄り駅を起点にすると、県境近くに住む人ほど方角がずれます。このページは市区町村の役所の位置から測っています。</p>'
@@ -673,4 +663,6 @@ hub_page()
      "months": [{"m": r["m"], "start": r["start"], "center": STAR[r["center"]]} for r in D["months"]],
      "good": {STAR[int(k)]: [d for d in DIRS if d in v] for k, v in D["good"].items()},
      "pages": [f"kippoui/{YEAR}/"] + [f"kippoui/{YEAR}/{SLUG[h]}.html" for h in range(1, 10)]}, ensure_ascii=False, indent=1), encoding="utf-8")
+import aff_exit as _ax
+_ax.apply()   # 1ページに出口が1か所だけのページ(一覧)は説明を全部書く形に描き直す
 print("built", YEAR, 10, "pages")

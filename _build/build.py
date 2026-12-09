@@ -3,7 +3,11 @@
 実行: ~/.openclaw/venv/bin/python3 ~/tsuki-uranai/_build/build.py
 """
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import aff_exit  # noqa: E402  出口(電話占い)の組み立て。リンク表 aff_links.js
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tsuki.clawtechjp.com/"
@@ -25,6 +29,24 @@ def hero_html(name):
             f'sizes="(max-width: 760px) 100vw, 720px" width="1280" height="720" alt="{HERO_ALT[name]}" fetchpriority="high" decoding="async"></figure>')
 
 
+def phases_html():
+    """月相の飾り(新月→満月→新月)。絵ファイルなし・金の線で描く。読み上げでは飛ばす"""
+    o = '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.2"/>'
+    ph = [o,
+          o + '<path d="M8 1a7 7 0 0 1 0 14a4.2 7 0 0 0 0-14z" fill="currentColor"/>',
+          o + '<path d="M8 1a7 7 0 0 1 0 14z" fill="currentColor"/>',
+          '<circle cx="8" cy="8" r="7" fill="currentColor"/>',
+          o + '<path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor"/>',
+          o + '<path d="M8 1a7 7 0 0 0 0 14a4.2 7 0 0 1 0-14z" fill="currentColor"/>',
+          o]
+    return ('<div class="tk-phases" aria-hidden="true"><i></i>' +
+            "".join(f'<svg class="tk-ph" style="--i:{i}" viewBox="0 0 16 16">{x}</svg>' for i, x in enumerate(ph)) + '<i></i></div>')
+
+
+import os as _os
+_IMPORT_ONLY = __name__ != "__main__"
+
+
 def page(fname, title, desc, h1, lead, body, *, scripts=True, ld_extra=None, crumb=None, og_title=None, hero=None):
     url = BASE + ("" if fname == "index.html" else fname)
     ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": og_title or title, "url": url,
@@ -37,7 +59,7 @@ def page(fname, title, desc, h1, lead, body, *, scripts=True, ld_extra=None, cru
     nav = "".join(f'<a href="{h}"{cur if h == ("./" if fname == "index.html" else fname) else ""}>{t}</a>' for h, t in NAV)
     crumb_html = (f'<nav class="ct-crumb" aria-label="パンくず"><a href="./">ホーム</a> › {crumb}</nav>' if crumb else "")
     js = ('<script defer src="https://clawtechjp.com/ui/ct-motion.js"></script>'
-          '<script defer src="js/data.js"></script><script defer src="js/astro.js"></script><script defer src="js/site.js"></script>') if scripts else ""
+          '<script defer src="js/data.js"></script><script defer src="js/astro.js"></script><script defer src="js/site.js"></script><script defer src="js/aff.js"></script>') if scripts else ""
     html = f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -69,7 +91,7 @@ def page(fname, title, desc, h1, lead, body, *, scripts=True, ld_extra=None, cru
 <main id="main" class="ct-container">
 {crumb_html}
 {hero_html(hero) if hero else ""}<section class="ct-section" style="padding-top:var(--ct-s-5);padding-bottom:var(--ct-s-2)">
-<h1 class="ct-h1">{h1}</h1>
+{phases_html()}<h1 class="ct-h1">{h1}</h1>
 <p class="ct-lead">{lead}</p>
 </section>
 {body}
@@ -83,6 +105,8 @@ def page(fname, title, desc, h1, lead, body, *, scripts=True, ld_extra=None, cru
 </body>
 </html>
 """
+    if _IMPORT_ONLY:   # TK_BUILD_IMPORT: patch_pages.py から部品だけ使う時は書かない
+        return
     (ROOT / fname).write_text(html, encoding="utf-8")
 
 
@@ -144,6 +168,7 @@ tsuki_body = f"""
 {STEPS_MOON}
 </section>
 <div id="moon-result" class="tk-result ct-section" tabindex="-1" hidden aria-live="polite"></div>
+{aff_exit.box("result", "tsuki")}
 <section class="ct-section"><h2 class="ct-h2">月星座とは</h2>
 <div class="ct-body"><p>月星座は、あなたが生まれた瞬間に月があった星座のことです。誕生日で決まる「星座占い」の星座(太陽星座)が人から見える性格を表すのに対し、月星座は気持ちの動き方・安心するもの・とっさの反応といった内側の自分を表すとされます。</p>
 <p>月は約27日で12星座をひと回りするため、同じ年の同じ月に生まれても数日違えば月星座は変わります。日によっては1日の途中で星座が切り替わるので、当サイトでは切り替わりの時刻まで計算して表示します。</p></div></section>
@@ -151,6 +176,7 @@ tsuki_body = f"""
 {''.join(f'<li><img src="img/signs/{k}-s.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><div><b>月{n}</b><p>{t}</p></div></li>' for k, (n, t) in zip(SIGN_KEYS, SIGN_SHORT))}
 </ul></section>
 {faq_html(tsuki_faq)}
+<section class="ct-section">{aff_exit.box("end", "tsuki")}</section>
 <nav class="ct-related" aria-label="関連ページ"><ul><li><a href="aisho.html">2人の月星座で相性を見る</a></li><li><a href="suuhi.html">数秘術でライフパスナンバーを見る</a></li></ul></nav>
 """
 page("tsuki.html", "月星座診断【無料】生年月日で感情・本能・恋愛パターンを鑑定｜月の占い",
@@ -176,10 +202,12 @@ aisho_body = f"""
 <ol class="ct-steps" id="aisho-steps" hidden aria-live="polite"><li>あなたの月星座を計算</li><li>お相手の月星座を計算</li><li>2人のライフパスナンバーを計算</li></ol>
 </section>
 <div id="aisho-result" class="tk-result ct-section" tabindex="-1" hidden aria-live="polite"></div>
+{aff_exit.box("result", "aisho")}
 <section class="ct-section"><h2 class="ct-h2">月星座で見る相性の考え方</h2>
 <div class="ct-body"><p>2人の月星座が12星座の輪の上でどれだけ離れているかで、気持ちの通じ方が変わります。同じ星座・60°・120°は感じ方が近く、90°・180°は違いが大きいぶん刺激し合う関係、隣どうし・150°は理解に時間がかかる関係です。</p>
 <p>当サイトでは点数ではなく、相手が落ち込んだ時に効くこと・避けたいことを具体的に出します。数秘術(ライフパスナンバー)の組み合わせもあわせて表示します。</p></div></section>
 {faq_html(aisho_faq)}
+<section class="ct-section">{aff_exit.box("end", "aisho")}</section>
 <nav class="ct-related" aria-label="関連ページ"><ul><li><a href="tsuki.html">自分の月星座を詳しく見る</a></li><li><a href="suuhi.html">数秘術でライフパスナンバーを見る</a></li></ul></nav>
 """
 page("aisho.html", "相性診断【無料】2人の生年月日で月星座と数秘術の相性を診断｜月の占い",
@@ -204,6 +232,7 @@ suuhi_body = f"""
 </form>
 </section>
 <div id="suuhi-result" class="tk-result ct-section" tabindex="-1" hidden aria-live="polite"></div>
+{aff_exit.box("result", "suuhi")}
 <section class="ct-section"><h2 class="ct-h2">ライフパスナンバー一覧</h2>
 <p class="ct-body">生年月日の数字をすべて足し、1桁(または11・22・33)になるまで足し続けた数がライフパスナンバーです。</p>
 <ul class="tk-signs">{''.join(f'<li><b>{n} {name}</b><p>{t}</p></li>' for n, name, t in NUM_SHORT)}</ul></section>
@@ -211,6 +240,7 @@ suuhi_body = f"""
 <p>例: 1990年5月23日生まれ → 1+9+9+0+0+5+2+3 = 29 → 2+9 = 11(マスターナンバーなのでここで止めます)</p>
 <p>結果では、あなたの数字で同じ計算の途中経過を表示し、今年と来年の「個人年」もあわせて出します。</p></div></section>
 {faq_html(suuhi_faq)}
+<section class="ct-section">{aff_exit.box("end", "suuhi")}</section>
 <nav class="ct-related" aria-label="関連ページ"><ul><li><a href="tsuki.html">月星座診断も見る</a></li><li><a href="aisho.html">2人の相性を見る</a></li></ul></nav>
 """
 page("suuhi.html", "数秘術診断【無料】生年月日でライフパスナンバーと今年の個人年を算出｜月の占い",
@@ -236,6 +266,7 @@ idx_body = f"""
 <p>月は約2日半ごとに星座を移り、約29.5日で新月から満月を経てまた新月に戻ります。当サイトは月の位置を天文計算で求め、あなたの月星座と、これから来る新月・満月があなたの月星座とどんな角度になるかを出します。</p>
 <p>月星座診断で「この端末に覚えておく」を選ぶと、トップページを開くたびに、あなたの月星座から見たこれからの月の予定が表示されます。</p></div></section>
 {faq_html(idx_faq)}
+<section class="ct-section">{aff_exit.box("end", "index")}</section>
 """
 page("index.html", "月の占い｜月星座・相性・数秘術を生年月日で無料診断",
      "生年月日から月星座・相性・数秘術を無料で診断。月の位置を天文計算で求め、星座が切り替わる日は時刻まで表示します。いまの月の星座と月齢、次の新月・満月があなたにどう関わるかも毎日わかります。",

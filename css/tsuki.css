@@ -217,3 +217,83 @@ html,body{overflow-x:hidden}
 /* 方位盤・行き先の図は、画面に入ってから動き出す(入るまでは止めて待つ。JS が無ければ読み込み時にそのまま動く) */
 .kp-fx [data-kp-in]:not(.is-in) .kp-dial *,.kp-fx [data-kp-in]:not(.is-in) .kp-compass *{animation-play-state:paused}
 @media (max-width:560px){.kp-hero__ad{padding-right:56px}}
+
+/* ===== スピに全振り(2026-12-09 夕・UU「スピに刺さるようにサイトデザインも詰めろ スピに全振りで」) =====
+   実測 data/research/tsuki_kippoui/spi_visual_20261209.json: 大手の占いサイトは白地+パステル1色+明朝の見出し+水彩の挿絵。
+   金と藍の夜空はタロット系の1件だけ。自社の旧トップは白と水色・ゴシック・金なし(=技術サイトの見え方)。
+   ここでは「生成りの紙(和紙の目)+藍墨の文字+金の細線+夜空の帯+月相の飾り+明朝」で全ページを揃える。絵ファイルは足さない(CSS と小さな SVG だけ) */
+:root{
+  --tk-paper:#f7f1e4;--tk-paper-2:#efe6d3;--tk-card:#fffcf4;--tk-ink:#1f1b3d;--tk-ink-2:#463f66;--tk-ink-3:#5c5578;
+  --tk-gold:#a8791c;--tk-gold-2:#d6ac4f;--tk-gold-soft:#f6ead0;--tk-indigo:#3a2c86;--tk-indigo-2:#251b63;--tk-violet-soft:#ece7f8;
+  --tk-night-1:#0b0f2b;--tk-night-2:#1c1f5c;--tk-night-3:#3b2c70;
+  --tk-serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
+  --ct-bg:var(--tk-paper);--ct-surface:var(--tk-card);--ct-surface-2:var(--tk-paper-2);
+  --ct-text:var(--tk-ink);--ct-text-2:var(--tk-ink-2);--ct-text-3:var(--tk-ink-3);
+  --ct-line:#e3d6ba;--ct-line-strong:#c9b68d;
+  --ct-accent:var(--tk-indigo);--ct-accent-press:var(--tk-indigo-2);--ct-accent-soft:var(--tk-violet-soft);--ct-link:#33267a;
+  --ct-shadow-1:0 1px 2px rgba(60,44,10,.06),0 3px 12px rgba(60,44,10,.07);
+  --ct-shadow-2:0 6px 16px rgba(40,30,80,.10),0 18px 44px rgba(40,30,80,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --tk-paper:#0b0e27;--tk-paper-2:#1a1e48;--tk-card:#141839;--tk-ink:#f1ecfb;--tk-ink-2:#cdc6e6;--tk-ink-3:#aaa3c8;
+  --tk-gold:#e6c067;--tk-gold-2:#e6c067;--tk-gold-soft:rgba(230,192,103,.14);--tk-indigo:#c8b8ff;--tk-indigo-2:#ddd2ff;--tk-violet-soft:rgba(200,184,255,.13);
+  --ct-line:#2c3163;--ct-line-strong:#454b84;--ct-link:#d8ccff;--ct-on-accent:#120d33;
+  --ct-shadow-1:0 1px 2px rgba(0,0,0,.45);--ct-shadow-2:0 14px 40px rgba(0,0,0,.55)}}
+/* 紙の目(極小の SVG ノイズ)と、四隅のやわらかい光。暗い画面は星の散る夜空 */
+body{background-color:var(--tk-paper);
+  background-image:radial-gradient(60rem 30rem at 110% -5%,rgba(150,120,220,.16),transparent 60%),radial-gradient(50rem 26rem at -10% 105%,rgba(214,172,79,.14),transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{
+  background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.7),transparent 60%),radial-gradient(1px 1px at 72% 8%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1.5px 1.5px at 38% 42%,rgba(255,240,200,.6),transparent 60%),radial-gradient(1px 1px at 88% 56%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1px 1px at 22% 78%,rgba(255,255,255,.45),transparent 60%),radial-gradient(60rem 30rem at 110% -5%,rgba(120,90,220,.22),transparent 60%),radial-gradient(50rem 26rem at -10% 105%,rgba(230,192,103,.08),transparent 60%);
+  background-size:420px 420px,420px 420px,420px 420px,420px 420px,420px 420px,auto,auto}}
+/* 上の帯と足もと = どのページも夜空(明暗どちらの画面でも夜の色) */
+.tk-header{background:linear-gradient(180deg,var(--tk-night-1),var(--tk-night-2));border-bottom:1px solid rgba(214,172,79,.35);color:#eef0fb;backdrop-filter:none;-webkit-backdrop-filter:none;
+  background-image:radial-gradient(1px 1px at 8% 30%,rgba(255,255,255,.8),transparent 60%),radial-gradient(1px 1px at 31% 70%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.5px 1.5px at 56% 25%,rgba(255,236,190,.8),transparent 60%),radial-gradient(1px 1px at 79% 62%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1px 1px at 93% 22%,rgba(255,255,255,.7),transparent 60%),linear-gradient(180deg,var(--tk-night-1),var(--tk-night-2))}
+.tk-brand{font-family:var(--tk-serif);letter-spacing:.12em;color:#f3dc9c}
+.tk-brand svg{color:#e9bf4f;filter:drop-shadow(0 0 6px rgba(233,191,79,.45))}
+.tk-header .tk-nav a{color:#d6d9f2}
+.tk-header .tk-nav a[aria-current="page"]{background:rgba(233,191,79,.16);color:#fbe7ae;box-shadow:inset 0 0 0 1px rgba(233,191,79,.45)}
+@media (hover:hover){.tk-header .tk-nav a:hover{color:#fff;background:rgba(255,255,255,.08)}}
+.tk-foot{max-width:none;background:linear-gradient(180deg,var(--tk-night-2),var(--tk-night-1));color:#c9cce6;border-top:1px solid rgba(214,172,79,.35);margin-inline:calc(50% - 50vw);padding-inline:max(16px,calc(50vw - 560px))}
+.tk-foot a{color:#eef0fb}.tk-foot .ct-note{color:#b9bcdc}
+/* 見出し = 明朝。H2 は金の星の印と細い金の線 */
+.ct-h1,.ct-h2,.ct-h3,.tk-big,.tk-mid,.tk-today__main,legend.ct-h3{font-family:var(--tk-serif);letter-spacing:.03em}
+.ct-h1{font-weight:700;color:var(--tk-ink)}
+.ct-h2{position:relative;padding-left:1.3em;font-weight:700}
+.ct-h2::before{content:"";position:absolute;left:0;top:.32em;width:.82em;height:.82em;background:linear-gradient(135deg,var(--tk-gold-2),var(--tk-gold));clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.ct-h2::after{content:"";display:block;height:1px;margin-top:.45em;max-width:14em;background:linear-gradient(90deg,var(--tk-gold-2),transparent)}
+.ct-lead{color:var(--tk-ink-2);line-height:1.9}
+/* 月相の飾り(h1 の上): 新月→満月→新月 */
+.tk-phases{display:flex;gap:10px;align-items:center;margin:0 0 var(--ct-s-3);color:var(--tk-gold)}
+.tk-phases svg{width:16px;height:16px;display:block}
+.tk-phases i{flex:1;max-width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--tk-gold-2))}
+.tk-phases i:last-child{background:linear-gradient(90deg,var(--tk-gold-2),transparent)}
+.tk-phases .tk-ph{opacity:0;animation:tk-ph .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(120ms + var(--i)*90ms)}
+@keyframes tk-ph{from{opacity:0;transform:translateY(4px) scale(.7)}to{opacity:1;transform:none}}
+/* 紙のカード: 金の細い二重枠(内側の線は影で描く=重さ0) */
+.ct-panel{background:var(--tk-card);box-shadow:var(--ct-shadow-1),inset 0 0 0 1px rgba(201,170,100,.45),inset 0 0 0 5px var(--tk-card),inset 0 0 0 6px rgba(201,170,100,.22)}
+.ct-panel--raised{box-shadow:var(--ct-shadow-2),inset 0 0 0 1px rgba(201,170,100,.5),inset 0 0 0 5px var(--tk-card),inset 0 0 0 6px rgba(201,170,100,.25)}
+.tk-heroimg{box-shadow:var(--ct-shadow-2),0 0 0 1px rgba(201,170,100,.55);border-radius:var(--ct-r-lg)}
+.tk-signs li{background:var(--tk-card);box-shadow:var(--ct-shadow-1);border-top:2px solid var(--tk-gold-2)}
+.tk-signs li b{font-family:var(--tk-serif);font-size:1.05rem}
+.tk-num{background:radial-gradient(circle at 35% 30%,#fff7dc,var(--tk-gold-soft));color:var(--tk-indigo);box-shadow:0 0 0 2px var(--tk-gold-2),0 0 0 6px rgba(214,172,79,.18);font-family:var(--tk-serif)}
+.ct-btn--primary{--_bg:linear-gradient(135deg,#4a37a3,#2b1f73);background:linear-gradient(135deg,#4a37a3,#2b1f73);color:#fff;box-shadow:0 8px 22px rgba(58,44,134,.28),inset 0 0 0 1px rgba(233,191,79,.55);letter-spacing:.06em}
+.ct-btn--primary:hover{background:linear-gradient(135deg,#55409f,#231862)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ct-btn--primary{background:linear-gradient(135deg,#e9c46a,#c99a35);color:#1b1440;box-shadow:0 8px 24px rgba(233,191,79,.25)}}
+.ct-related a{background:var(--tk-card);box-shadow:inset 0 0 0 1px var(--ct-line)}
+.ct-related a::before{content:"☾ ";color:var(--tk-gold)}
+.ct-table th{color:var(--tk-ink-2);border-bottom:1px solid var(--tk-gold-2);font-family:var(--tk-serif)}
+.ct-table td{border-top-color:var(--ct-line)}
+.tk-faq details{border-bottom:1px dashed var(--ct-line-strong)}
+.tk-faq summary{font-family:var(--tk-serif)}
+.ct-crumb{color:var(--tk-ink-3)}
+.ct-pr{border-color:var(--tk-gold);color:var(--tk-ink-2);background:var(--tk-gold-soft)}
+/* 出口(電話占い): 和紙の札・金の枠・電話の印は金の丸 */
+.tk-exit{border-left:0;background:var(--tk-card);box-shadow:var(--ct-shadow-1),inset 0 0 0 1px rgba(201,170,100,.55),inset 0 0 0 5px var(--tk-card),inset 0 0 0 6px rgba(201,170,100,.25);padding:var(--ct-s-5)}
+.tk-exit .kp-tel__ic{background:radial-gradient(circle at 35% 30%,#fff2c8,var(--tk-gold-soft));color:var(--tk-gold);box-shadow:0 0 0 1px var(--tk-gold-2)}
+.tk-exit__h{font-family:var(--tk-serif)}
+.tk-exit__what{margin:0 0 var(--ct-s-3);font-size:var(--ct-fs-sm);color:var(--tk-ink-2)}
+.tk-exit__alt{margin:var(--ct-s-3) 0 0;font-size:var(--ct-fs-sm);color:var(--tk-ink-2)}
+.tk-exit__alt a{color:var(--ct-link);display:inline-flex;min-height:44px;align-items:center}
+@media (prefers-reduced-motion:reduce){.tk-phases .tk-ph{animation:none;opacity:1}}
+/* 夜空の帯は画像のグラデーションだけだと地の色が無いと判定される(文字の比が測れない)→ 同じ夜の色を地にも敷く */
+.tk-header,.tk-foot{background-color:var(--tk-night-1)}

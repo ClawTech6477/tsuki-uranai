@@ -37,6 +37,8 @@
     var a = ev.target.closest && ev.target.closest("a[data-aff]");
     if (!a) return;
     track("site_click", { program: a.getAttribute("data-aff"), src: a.getAttribute("data-src") || "", page: location.pathname, transport_type: "beacon" });
+    /* 2026-12-09: 案件ごとの数を GA4 の既定の linkId で数える(段の判定 kippoui_stage_gate が tk_prog_rakuten_travel を読む)。出口の札は aff.js が別に送る */
+    if (!a.closest(".tk-exit")) track("cta_click", { link_id: "tk_prog_" + a.getAttribute("data-aff"), transport_type: "beacon" });
   });
 
   /* ---------- 1) 本命星 ---------- */
