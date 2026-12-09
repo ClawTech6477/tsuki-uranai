@@ -247,6 +247,30 @@ def md(iso):
     return f"{int(iso[5:7])}月{int(iso[8:10])}日"
 
 
+# 2026-12-09 夕: 2026年のページ(年の途中で出す)用。組み立てた日までに終わった節月は「終了」と出し、旅行の候補から外す
+def past(i):
+    ms = D["months"]
+    import datetime      # 週1の組み立て直しでも動くよう、書いた日(TODAY)ではなく組み立てた日で比べる
+    return (ms[i + 1]["start"][:10] if i + 1 < len(ms) else D["next"]) <= datetime.date.today().isoformat()
+
+
+ANY_PAST = any(past(i) for i in range(12))
+OTHER_YEARS = sorted(int(q.name) for q in (ROOT / "kippoui").iterdir() if q.is_dir() and q.name.isdigit() and int(q.name) != YEAR
+                     and (q / "index.html").exists())
+DONE = ' <span class="kp-done">終了</span>'
+
+
+def other_year_html(h=None):
+    """同じ星(一覧なら一覧)の別の年のページへ。年の変わり目(立春)をまたぐ人が迷わないように"""
+    if not OTHER_YEARS:
+        return ""
+    lis = "".join(
+        f'<li><a href="kippoui/{y}/{(SLUG[h] + ".html") if h else ""}">{(STAR[h] + "の") if h else ""}{y}年の吉方位{"" if h else " 一覧"}</a>'
+        f'({y}年2月の立春から)</li>' for y in OTHER_YEARS)
+    return (f'<section class="ct-section"><h2 class="ct-h2">{"この星の" if h else ""}ほかの年の吉方位</h2><p class="ct-body">九星気学の1年は立春で切り替わります。'
+            f'{YEAR}年の盤は{END}まで、その翌日からは次の年の盤で見ます。</p><ul class="kp-links">{lis}</ul></section>')
+
+
 MONTH_NAME = {2: "寅", 3: "卯", 4: "辰", 5: "巳", 6: "午", 7: "未", 8: "申", 9: "酉", 10: "戌", 11: "亥", 12: "子", 1: "丑"}
 
 
@@ -263,7 +287,7 @@ def month_html(h):
         both = [d for d in mg if d in yg]
         only = [d for d in mg if d not in yg and d not in yb]
         y = int(r["start"][:4])
-        rows += (f'<tr><th scope="row">{y}年{md(r["start"])}〜{(str(e.year) + "年") if e.year != y else ""}{e.month}月{e.day}日</th>'
+        rows += (f'<tr{" class=kp-past" if past(i) else ""}><th scope="row">{y}年{md(r["start"])}〜{(str(e.year) + "年") if e.year != y else ""}{e.month}月{e.day}日{DONE if past(i) else ""}</th>'
                  f'<td>{"・".join(both) or "なし"}</td><td>{"・".join(only) or "なし"}</td></tr>')
     return ('<div class="kp-scroll"><table class="ct-table kp-table"><thead><tr><th scope="col">期間(節入りから)</th>'
             '<th scope="col">年も月も吉</th><th scope="col">月だけ吉</th></tr></thead>'
@@ -332,6 +356,7 @@ def star_page(h):
 {RULE}
 <section class="ct-section"><h2 class="ct-h2">ほかの本命星の{YEAR}年の吉方位</h2>{others(h)}
 <p><a href="kippoui/{YEAR}/">{YEAR}年の吉方位 9つの星の一覧</a></p></section>
+{other_year_html(h)}
 {faq_html(items)}
 <section class="ct-section">{tel_box("faq")}</section>
 {data_script(h)}"""
@@ -366,6 +391,7 @@ def hub_page():
 {common_bad_html()}
 {HOWTO}
 {RULE}
+{other_year_html()}
 {faq_html(items)}
 <section class="ct-section">{tel_box("faq")}</section>
 {data_script(0)}"""
@@ -540,7 +566,7 @@ def hub_examples_html():
 
 def finder_html(h):
     res, n = static_finder(h)
-    months = "".join(f'<option value="{i}">{r["label"]}</option>' for i, r in enumerate(MONTHS))
+    months = "".join(f'<option value="{i}"{" disabled" if past(i) else ""}>{r["label"]}{"(終了)" if past(i) else ""}</option>' for i, r in enumerate(MONTHS))
     pr = ('<p class="kp-pr-note"><span class="ct-pr">PR</span> 宿のリンクは楽天トラベルのアフィリエイトリンクです。予約されると運営者に紹介料が入ります。'
           '宿の並びは評価(レビュー20件以上の平均)の高い順で、紹介料の多い少ないでは決めていません。料金は楽天トラベルの最安の目安で、日付や人数で変わります。</p>')
     return f"""<section class="ct-section" id="yukisaki"><h2 class="ct-h2">あなたの家から見た{STAR[h]}の吉方位の行き先と宿</h2>
@@ -576,7 +602,9 @@ def travel_months_html(h):
     """年も月も吉の方位がある月を文で並べる(旅行の時期の目安)"""
     yg, yb = set(D["good"][str(h)]), set(D["bad"][str(h)])
     both, only = [], []
-    for r, mo in zip(D["months"], MONTHS):
+    for i, (r, mo) in enumerate(zip(D["months"], MONTHS)):
+        if past(i):
+            continue
         mg = [d for d in DIRS if d in set(r["good"][str(h)])]
         b = [d for d in mg if d in yg]
         o = [d for d in mg if d not in yg and d not in yb]
@@ -584,7 +612,14 @@ def travel_months_html(h):
             both.append(f"{mo['label']}の{'・'.join(b)}")
         elif o:
             only.append(f"{mo['label'].split('〜')[0]}からの月の{'・'.join(o)}")
-    t = (f"<p>{YEAR}年に{STAR[h]}が旅行の時期を選ぶなら、年も月も吉になる月がいちばんの候補です。該当するのは" + ("、".join(both) + "です。</p>" if both else "ありません。</p>"))
+    t = (f"<p>{YEAR}年に{STAR[h]}が旅行の時期を選ぶなら、年も月も吉になる月がいちばんの候補です。"
+         + (f"{YEAR}年の盤が使えるのは{END}までです。" if ANY_PAST else "")
+         + ((("これからの期間で該当するのは" if ANY_PAST else "該当するのは") + "、".join(both) + "です。</p>") if both
+            else ("これからの期間には、該当する月がありません。</p>" if ANY_PAST else "該当するのはありません。</p>")))
+    if ANY_PAST and not both and OTHER_YEARS:
+        ny = min(y for y in OTHER_YEARS if y > YEAR) if any(y > YEAR for y in OTHER_YEARS) else None
+        if ny:
+            t += f'<p>立春のあとの旅行は、<a href="kippoui/{ny}/{SLUG[h]}.html">{STAR[h]}の{ny}年の吉方位</a>で月ごとの候補を確かめられます。</p>'
     if only:
         t += f"<p>それ以外の月でも、年の盤で凶ではない方位がその月に吉になる時があります({'、'.join(only[:6])}など)。短い旅行や日帰りなら、こうした月を使う考え方もあります。</p>"
     return f'<section class="ct-section"><h2 class="ct-h2">{YEAR}年に{STAR[h]}が旅行に向いた月</h2><div class="ct-body">{t}</div></section>'
@@ -598,9 +633,9 @@ def month_matrix_html():
     head = "".join(f'<th scope="col">{STAR[h][:2]}</th>' for h in range(1, 10))
     rows = ""
     yg = {h: set(D["good"][str(h)]) for h in range(1, 10)}
-    for r, mo in zip(D["months"], MONTHS):
+    for i, (r, mo) in enumerate(zip(D["months"], MONTHS)):
         cells = "".join(f'<td>{"・".join(d for d in DIRS if d in set(r["good"][str(h)]) and d in yg[h]) or "―"}</td>' for h in range(1, 10))
-        rows += f'<tr><th scope="row">{mo["label"].split("〜")[0]}〜</th>{cells}</tr>'
+        rows += f'<tr{" class=kp-past" if past(i) else ""}><th scope="row">{mo["label"].split("〜")[0]}〜{DONE if past(i) else ""}</th>{cells}</tr>'
     return (f'<section class="ct-section"><h2 class="ct-h2">{YEAR}年の月ごとの吉方位 早見表(年も月も吉)</h2>'
             '<p class="ct-caption">年の盤と月の盤の両方で吉になる方位です。旅行の時期選びの目安に使われます。「―」はその月に両方で吉になる方位が無いことを表します。横にスクロールできます。</p>'
             f'<div class="kp-scroll"><table class="ct-table kp-table kp-matrix"><thead><tr><th scope="col">節入り</th>{head}</tr></thead><tbody>{rows}</tbody></table></div></section>')

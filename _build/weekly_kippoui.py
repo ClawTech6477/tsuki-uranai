@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(Path.home() / ".openclaw/venv/bin/python3")
-YEARS = ["2027"]
+YEARS = ["2026", "2027"]   # 2026-12-09 夕: 2026年の9ページ+一覧を足した(過ぎた月の「終了」の印は組み立てた日で変わる)
 
 
 def run(args):

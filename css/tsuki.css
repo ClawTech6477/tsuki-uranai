@@ -296,3 +296,6 @@ body{background-color:var(--tk-paper);
 @media (prefers-reduced-motion:reduce){.tk-phases .tk-ph{animation:none;opacity:1}}
 /* 夜空の帯は画像のグラデーションだけだと地の色が無いと判定される(文字の比が測れない)→ 同じ夜の色を地にも敷く */
 .tk-header,.tk-foot{background-color:var(--tk-night-1)}
+/* 2026-12-09 夕: 年の途中で出す年のページ用。過ぎた節月は薄く・「終了」の札 */
+.kp-past th,.kp-past td{color:var(--ct-text-3)}
+.kp-done{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--ct-line);border-radius:var(--ct-r-pill);font-size:12px;font-weight:500;color:var(--ct-text-3);white-space:nowrap}
