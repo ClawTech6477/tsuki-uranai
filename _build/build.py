@@ -26,7 +26,7 @@ def hero_html(name):
     if not os.path.exists(os.path.join(ROOT, "img", name + "-720.webp")):
         return ""
     return (f'<figure class="tk-heroimg"><img src="img/{name}-720.webp" srcset="img/{name}-720.webp 720w, img/{name}-1280.webp 1280w" '
-            f'sizes="(max-width: 760px) 100vw, 720px" width="1280" height="720" alt="{HERO_ALT[name]}" fetchpriority="high" decoding="async"></figure>')
+            f'sizes="(max-width: 1152px) calc(100vw - 32px), 1120px" width="1280" height="720" alt="{HERO_ALT[name]}" fetchpriority="high" decoding="async"></figure>')
 
 
 def phases_html():
