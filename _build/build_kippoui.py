@@ -203,7 +203,7 @@ def star_page(h):
         ("凶方位に行ってしまったらどうすればいいですか?", "通勤や買い物のような毎日の移動は気にしなくてよいとする流派がほとんどです。引っ越しや長い滞在で気になる場合は、その後に吉方位へ出かける、神社で方位除けを受けるといった方法が伝えられています。"),
         ("家族で本命星が違う時は、どの方角に行けばいいですか?", "全員の吉方位が重なる方角を選ぶのが理想とされます。重ならない時は、旅行の目的に一番関わる人(引っ越しなら世帯主など)の吉方位を優先する考え方が一般的です。それぞれの星のページで行き先一覧を出して見比べてください。"),
     ]
-    fhtml, fn = finder_html(h)
+    fhtml, fn = finder_html(h) if STAGE.get("exits", True) else ("", 0)
     body = f"""<section class="ct-section"><p class="ct-callout"><b>{ans}</b><br>期間は{START}(立春)から{END}までです。<a href="kippoui/{YEAR}/{SLUG[h]}.html#yukisaki">あなたの家から見た行き先と宿を見る</a></p></section>
 <section class="ct-section"><h2 class="ct-h2">{YEAR}年の年盤と{name}の吉方位</h2>
 <p class="ct-caption">地図と同じ向き(上が北)で並べています。◎=吉方位 / ×=凶方位 / ―=どちらでもない</p>
@@ -253,7 +253,7 @@ def hub_page():
 <div class="kp-scroll"><table class="ct-table kp-table"><thead><tr><th scope="col">本命星</th><th scope="col">吉方位</th><th scope="col">生まれ年</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="ct-caption">星の名前を押すと、年盤の図と8方位ごとの吉凶、自宅から見た吉方位の行き先と宿が見られます。</p></section>
 {birth_html()}
-{hub_examples_html()}
+{hub_examples_html() if STAGE.get("exits", True) else ""}
 {month_matrix_html()}
 {common_bad_html()}
 {HOWTO}
@@ -276,6 +276,7 @@ KYOU = {"五黄殺": "五黄土星が入っている方位。誰にとっても�
         "歳破": "その年の十二支の向かいの方位。誰にとっても凶とされ、話や約束が破れやすいと言われます",
         "本命殺": "自分の星が入っている方位。体調や自分自身に響きやすいとされます",
         "本命的殺": "自分の星の向かいの方位。判断を誤りやすく、思惑が外れやすいとされます"}
+STAGE = json.loads((ROOT / "_build/kippoui_stage.json").read_text(encoding="utf-8"))   # 4週・8週の判定で書き換わる(exits=false で宿の段を外す)
 ORIGIN_DEFAULT = "131016"          # 東京都千代田区(画面の初期値・JS が無い時の表)
 MIN_KM = 100
 ORIGINS = json.loads((ROOT / "data/kippoui/origins.json").read_text(encoding="utf-8"))["origins"]

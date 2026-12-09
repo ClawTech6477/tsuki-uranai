@@ -1,0 +1,1 @@
+{"_doc": "吉方位の段の切り替え(骨格案 docs/specs/2026-12-02_kippoui-navi_site.md の4週・8週の線)。build_kippoui.py が読む。判定: ループ台帳 kippoui_stage_gate", "stage": 1, "exits": true, "updated": "2026-12-09", "why": "12/9 第2版公開(行き先と宿の出口)。4週=2027-01-06 に /kippoui/ の検索表示 28日300以上で stage 2(出発地ページ40)/100未満で年ページ以外を足すのを止める。8週=2027-02-03 に読まれたセッション月100未満または site_click(rakuten_travel) 月10未満で exits=false"}
