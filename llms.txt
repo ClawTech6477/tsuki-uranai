@@ -7,6 +7,7 @@
 - [月星座の診断](https://tsuki.clawtechjp.com/tsuki.html)
 - [相性の診断](https://tsuki.clawtechjp.com/aisho.html)
 - [数秘術の診断](https://tsuki.clawtechjp.com/suuhi.html)
+- [2027年の吉方位(九星気学・本命星9つの一覧。各星のページに年盤と8方位の吉凶)](https://tsuki.clawtechjp.com/kippoui/2027/)
 
 ## 注意
 - 占いは娯楽として提供している。月の位置と月齢は天文計算による値。
