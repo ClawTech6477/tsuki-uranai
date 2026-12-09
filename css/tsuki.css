@@ -109,3 +109,111 @@ html,body{overflow-x:hidden}
 .kp-credit{margin-top:var(--ct-s-5)}
 @media (prefers-reduced-motion:reduce){.kp-hotels a{transition:none}}
 .kp-matrix th,.kp-matrix td{font-size:var(--ct-fs-xs);white-space:nowrap}
+/* ===== 吉方位 第3版(2026-12-09): 夜空の帯・方位盤・動き。実測 data/research/tsuki_kippoui/visual_motion_20261209.json =====
+   色はこのサイトのトークン(--kp-*)を1か所で決める。吉=金(印「吉」「◎」も必ず添える)。夜空の帯は明暗どちらの画面でも夜の色 */
+:root{--kp-night-1:#0a0f2c;--kp-night-2:#1b2360;--kp-night-3:#3a2f6e;--kp-night-text:#eef0fb;--kp-night-text-2:#c3c8e6;
+  --kp-luck:#e9bf4f;--kp-luck-deep:#9a6a00;--kp-luck-soft:#fbf1d4;--kp-luck-text:#6b4800;--kp-bad-night:rgba(255,255,255,.07)}
+@media (prefers-color-scheme:dark){:root{--kp-luck-soft:rgba(233,191,79,.15);--kp-luck-text:#f2d482;--kp-luck-deep:#e9bf4f}}
+@view-transition{navigation:auto}
+.kp-hero{position:relative;isolation:isolate;margin-inline:calc(50% - 50vw);color:var(--kp-night-text);overflow:hidden;
+  background:radial-gradient(120% 80% at 85% 0%,var(--kp-night-3) 0%,transparent 55%),linear-gradient(180deg,var(--kp-night-1) 0%,var(--kp-night-2) 100%)}
+.kp-hero__bg{position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(180deg,transparent,rgba(233,191,79,.08));z-index:-1}
+.kp-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.kp-stars circle{fill:#fff;opacity:var(--o)}.kp-stars{animation:kp-fade 1.2s ease-out both}
+.kp-moon path{fill:var(--kp-luck)}.kp-moon__halo{fill:var(--kp-luck);opacity:.10}
+.kp-hero__in{max-width:var(--ct-container,1120px);margin:0 auto;padding:0 16px var(--ct-s-7)}
+.kp-hero .ct-crumb{color:var(--kp-night-text-2)}.kp-hero .ct-crumb a{color:var(--kp-night-text)}
+.kp-hero__grid{display:grid;gap:var(--ct-s-5);align-items:center;padding-top:var(--ct-s-3)}
+@media (min-width:860px){.kp-hero__grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.kp-hero__eye{margin:0 0 var(--ct-s-2);font-size:var(--ct-fs-sm);color:var(--kp-luck);letter-spacing:.08em;font-weight:600}
+.kp-hero__h1{color:#fff;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;font-weight:700;letter-spacing:.02em;line-height:1.3;margin:0}
+.kp-hero__lead{color:var(--kp-night-text-2);margin:var(--ct-s-3) 0 var(--ct-s-4);max-width:34em;line-height:1.8}
+.kp-hero__ans{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ct-s-2);margin:0 0 var(--ct-s-2)}
+.kp-hero__k{font-size:var(--ct-fs-sm);color:var(--kp-night-text-2);min-width:4.5em}
+.kp-chip{display:inline-flex;align-items:center;min-height:36px;padding:0 var(--ct-s-4);border-radius:var(--ct-r-pill);font-weight:700}
+.kp-chip--good{background:var(--kp-luck);color:#2a1d00;font-size:var(--ct-fs-lg);box-shadow:0 0 0 0 rgba(233,191,79,.55);animation:kp-chip-in .5s cubic-bezier(.34,1.56,.64,1) both,kp-glow 1.4s ease-out 1;animation-delay:calc(1050ms + var(--i)*90ms),calc(1300ms + var(--i)*90ms)}
+.kp-chip--bad{background:var(--kp-bad-night);color:var(--kp-night-text-2);font-size:var(--ct-fs-sm);min-height:30px;padding:0 var(--ct-s-3)}
+.kp-hero__when{font-size:var(--ct-fs-sm);color:var(--kp-night-text-2);margin:var(--ct-s-3) 0 var(--ct-s-4)}
+.kp-hero__cta{--_bg:var(--kp-luck);--_fg:#2a1d00;box-shadow:0 8px 28px rgba(233,191,79,.28)}
+.kp-hero__cta:hover{--_bg:#f3cd66}
+.kp-hero__stats{display:flex;flex-wrap:wrap;gap:var(--ct-s-1) var(--ct-s-4);margin:var(--ct-s-4) 0 0;font-size:var(--ct-fs-sm);color:var(--kp-night-text-2)}
+.kp-hero__stats b{color:#fff;font-size:var(--ct-fs-lg);margin-right:2px;display:inline-block;text-align:right;font-variant-numeric:tabular-nums}
+.kp-hero__dial{margin:0;text-align:center}
+.kp-hero__dial figcaption{font-size:var(--ct-fs-xs);color:var(--kp-night-text-2);margin-top:var(--ct-s-1)}
+.kp-dial{width:100%;max-width:380px;height:auto;display:block;margin:0 auto;overflow:visible}
+.kp-dl-ring{fill:none;stroke:rgba(233,191,79,.55);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:0;transform-box:view-box;transform-origin:150px 150px;transform:rotate(-90deg);animation:kp-draw 1.1s cubic-bezier(.22,1,.36,1) both}
+.kp-dl-rot{transform-box:view-box;transform-origin:150px 150px;animation:kp-spin-in 1.2s cubic-bezier(.22,1,.36,1) both}
+.kp-dl-tick{stroke:rgba(238,240,251,.45);stroke-width:1;fill:none}
+.kp-dl-s{transform-box:view-box;transform-origin:150px 150px;stroke:rgba(10,15,44,.9);stroke-width:1.5;animation:kp-fan .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(220ms + var(--i)*65ms)}
+.kp-dl-s--mid{fill:rgba(255,255,255,.10)}
+.kp-dl-s--bad{fill:rgba(255,255,255,.04)}
+.kp-dl-s--good{fill:var(--kp-luck);animation:kp-fan .55s cubic-bezier(.22,1,.36,1) both,kp-sec-glow 1s ease-out 1;animation-delay:calc(220ms + var(--i)*65ms),calc(900ms + var(--i)*65ms)}
+.kp-dl-edge{fill:none;stroke:rgba(238,240,251,.25);stroke-width:1}
+.kp-dl-dir{fill:var(--kp-night-text);font-size:14px;font-weight:700;text-anchor:middle;animation:kp-fade .4s ease-out .75s both}
+.kp-dl-star{font-size:13px;font-weight:700;text-anchor:middle;fill:var(--kp-night-text);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;animation:kp-fade .35s ease-out both;animation-delay:calc(480ms + var(--i)*65ms)}
+.kp-dl-star--good{fill:#2a1d00}.kp-dl-star--bad{fill:var(--kp-night-text-2)}
+.kp-dl-mk{font-size:12px;font-weight:800;text-anchor:middle;animation:kp-fade .35s ease-out both;animation-delay:calc(520ms + var(--i)*65ms)}
+.kp-dl-mk--good{fill:#2a1d00}.kp-dl-mk--bad{fill:#ff9b9b}
+.kp-dl-mid{fill:var(--kp-night-1);stroke:var(--kp-luck);stroke-width:1.5;transform-box:view-box;transform-origin:150px 150px;animation:kp-pop .45s cubic-bezier(.34,1.56,.64,1) .15s both}
+.kp-dl-mid-s{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;animation:kp-fade .3s ease-out .35s both}
+.kp-dl-mid-l{fill:var(--kp-luck);font-size:10px;text-anchor:middle;letter-spacing:.1em;animation:kp-fade .3s ease-out .4s both}
+.kp-dl-n{fill:var(--kp-luck)}
+@keyframes kp-twinkle-in{from{opacity:0}60%{opacity:1}to{opacity:var(--o)}}
+@keyframes kp-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes kp-spin-in{from{transform:rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes kp-fan{from{transform:scale(.15) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes kp-sec-glow{0%{opacity:1}30%{opacity:.55}100%{opacity:1}}
+@keyframes kp-fade{from{opacity:0}to{opacity:1}}
+@keyframes kp-pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes kp-chip-in{from{transform:translateY(8px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes kp-glow{0%{box-shadow:0 0 0 0 rgba(233,191,79,.6)}100%{box-shadow:0 0 0 14px rgba(233,191,79,0)}}
+@keyframes kp-up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+/* 盤のマス(吉=金): 画面に入ったら中央→周りの順に出る。JS が動いた時だけ隠す(.kp-fx は kippoui.js が付ける) */
+.kp-good{background:var(--kp-luck-soft);border-color:var(--kp-luck-deep)}
+.kp-good .kp-mark{color:var(--kp-luck-text)}
+.kp-fx [data-kp-in]:not(.is-in) .kp-cell{opacity:0}
+.kp-fx [data-kp-in].is-in .kp-cell{animation:kp-up .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*70ms)}
+.kp-fx [data-kp-in].is-in .kp-good{animation:kp-up .5s cubic-bezier(.22,1,.36,1) both,kp-glow 1.2s ease-out 1;animation-delay:calc(var(--i)*70ms),calc(500ms + var(--i)*70ms)}
+/* 節ごとのフェードアップ(01)。最初の画面に入っている物には付けない */
+.kp-fx .kp-rv{opacity:0;transform:translateY(16px)}
+.kp-fx .kp-rv.is-in{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+/* 行き先の方位図: 扇が開く→吉の扇→行き先の点が近い順に現れる→家の印が波紋を1回 */
+.kp-sec{transform-box:view-box;transform-origin:150px 150px;animation:kp-fan .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.kp-sec--good{fill:var(--kp-luck-soft);stroke:var(--kp-luck-deep)}
+.kp-dot{animation:kp-fade .3s ease-out both;animation-delay:calc(var(--d,0)*1ms)}
+.kp-dot--ok{fill:var(--kp-luck-deep);transform-box:fill-box;transform-origin:center;animation:kp-pop .38s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--d,0)*1ms)}
+.kp-home-wave{fill:none;stroke:var(--ct-accent);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:kp-wave 1.1s ease-out .2s 1 both}
+@keyframes kp-wave{from{transform:scale(1);opacity:.9}to{transform:scale(6);opacity:0}}
+/* 押した時・指を乗せた時(08) */
+.kp-hotels a{transition:background var(--ct-dur-1) var(--ct-ease),transform 90ms ease-out}
+.kp-hotels a:active{transform:scale(.98)}
+.kp-links a{transition:background var(--ct-dur-1) var(--ct-ease),border-color var(--ct-dur-1) var(--ct-ease),transform var(--ct-dur-1) var(--ct-ease)}
+@media (hover:hover){.kp-links a:hover{border-color:var(--kp-luck-deep);background:var(--kp-luck-soft);transform:translateY(-2px)}}
+.kp-links a:active{transform:scale(.97)}
+.ct-input{transition:border-color var(--ct-dur-1) var(--ct-ease),box-shadow var(--ct-dur-1) var(--ct-ease)}
+/* よくある質問(13): 開く印が回る・中身がふわっと出る */
+.tk-faq summary{list-style:none;justify-content:space-between;gap:var(--ct-s-3)}
+.tk-faq summary::-webkit-details-marker{display:none}
+.tk-faq summary::after{content:"";flex:none;width:10px;height:10px;border-right:2px solid var(--ct-text-2);border-bottom:2px solid var(--ct-text-2);transform:rotate(45deg) translateY(-3px);transition:transform var(--ct-dur-2) var(--ct-ease)}
+.tk-faq details[open] summary::after{transform:rotate(225deg) translateY(-2px)}
+.tk-faq details[open] > p{animation:kp-up .35s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){
+  .kp-hero *,.kp-dial *,.kp-compass *,.kp-board *,.kp-chip,.tk-faq *{animation:none!important;transition:none!important}
+  .kp-fx .kp-rv,.kp-fx [data-kp-in] .kp-cell{opacity:1!important;transform:none!important}
+  @view-transition{navigation:none}
+}
+/* 電話占いの枠(PR)。アイコンは線の SVG */
+.kp-tel{display:grid;grid-template-columns:44px 1fr;gap:var(--ct-s-3);margin:var(--ct-s-5) 0 0;padding:var(--ct-s-4);border-radius:var(--ct-r-lg);background:var(--ct-surface);box-shadow:var(--ct-shadow-1);border-left:4px solid var(--kp-luck-deep);max-width:var(--ct-measure)}
+.kp-tel__ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--kp-luck-soft);color:var(--kp-luck-text)}
+.kp-tel__h{font-weight:700;margin:0 0 var(--ct-s-1)}
+.kp-tel__b{margin:0 0 var(--ct-s-3);color:var(--ct-text-2);font-size:var(--ct-fs-sm)}
+.kp-tel__a{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--ct-s-5);border-radius:var(--ct-r-pill);background:var(--ct-surface-2);color:var(--ct-link);font-weight:700;text-decoration:underline;text-underline-offset:3px;transition:background var(--ct-dur-1) var(--ct-ease),transform 90ms ease-out}
+@media (hover:hover){.kp-tel__a:hover{background:var(--kp-luck-soft)}}
+.kp-tel__a:active{transform:scale(.97)}
+.kp-tel__n{margin:var(--ct-s-2) 0 0;font-size:var(--ct-fs-xs);color:var(--ct-text-2)}
+.kp-imp{position:absolute;width:1px;height:1px;opacity:0}
+.kp-hero__ad{margin:0;font-size:var(--ct-fs-xs);color:var(--kp-night-text-2)}
+@media (max-width:480px){.kp-tel{grid-template-columns:1fr;gap:var(--ct-s-2)}.kp-tel__ic{width:36px;height:36px}.kp-tel__a{width:100%;justify-content:center;padding-block:var(--ct-s-2)}}
+/* 方位盤・行き先の図は、画面に入ってから動き出す(入るまでは止めて待つ。JS が無ければ読み込み時にそのまま動く) */
+.kp-fx [data-kp-in]:not(.is-in) .kp-dial *,.kp-fx [data-kp-in]:not(.is-in) .kp-compass *{animation-play-state:paused}
+@media (max-width:560px){.kp-hero__ad{padding-right:56px}}

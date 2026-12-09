@@ -10,6 +10,21 @@
   var K = window.Kyusei, A = window.Astro;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // 0) 画面に入った時の動き(01 フェードアップ・02 盤のマスの時間差)。動きを減らす設定・古いブラウザでは何もしない=最初から完成形
+  (function fx() {
+    if (!("IntersectionObserver" in window) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var vh = innerHeight;
+    var secs = $$("main > .ct-section").filter(function (s) { return s.getBoundingClientRect().top > vh * 0.9; });
+    var boards = $$("[data-kp-in]").filter(function (b) { return b.getBoundingClientRect().top > vh * 0.9; });
+    $$("[data-kp-in]").forEach(function (b) { if (boards.indexOf(b) < 0) b.classList.add("is-in"); });
+    secs.forEach(function (s) { s.classList.add("kp-rv"); });
+    document.documentElement.classList.add("kp-fx");
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add("is-in"); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    secs.concat(boards).forEach(function (el) { io.observe(el); });
+  })();
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var D = (function () { try { return JSON.parse($("#kp-data").textContent); } catch (e) { return null; } })();
   var DIRS = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
@@ -120,17 +135,22 @@
       var a0 = edges[(i + 7) % 8], a1 = edges[i], d = DIRS[i];
       if (a1 < a0) a1 += 360;
       var p0 = [C + Rr * Math.sin(a0 * R), C - Rr * Math.cos(a0 * R)], p1 = [C + Rr * Math.sin(a1 * R), C - Rr * Math.cos(a1 * R)];
-      parts.push('<path d="M' + C + " " + C + "L" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + "A" + Rr + " " + Rr + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + 'Z" class="' + (good.has(d) ? "kp-sec kp-sec--good" : "kp-sec") + '"/>');
+      parts.push('<path d="M' + C + " " + C + "L" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + "A" + Rr + " " + Rr + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + 'Z" class="' + (good.has(d) ? "kp-sec kp-sec--good" : "kp-sec") + '" style="--i:' + i + '"/>');
       var am = (a0 + a1) / 2, tx = C + (Rr + 12) * Math.sin(am * R), ty = C - (Rr + 12) * Math.cos(am * R) + 4;
       parts.push('<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" class="kp-cmp-t">' + d + "</text>");
     }
     [400, 1000].forEach(function (r) { parts.push('<circle cx="' + C + '" cy="' + C + '" r="' + (Rr * Math.sqrt(r) / max).toFixed(1) + '" class="kp-ring"/><text x="' + (C + 3) + '" y="' + (C - Rr * Math.sqrt(r) / max - 3).toFixed(1) + '" class="kp-cmp-s">' + r + "km</text>"); });
+    // 行き先の点: 家に近い順に現れる(吉の点は 0.45 秒から 1.1 秒まで・それ以外は薄く先に出す)
+    var okRank = rows.filter(function (x) { return x.ok; }).sort(function (p, q) { return p.km - q.km; });
+    var rank = new Map(); okRank.forEach(function (x, i) { rank.set(x, i); });
+    var step = okRank.length > 1 ? Math.min(40, 650 / (okRank.length - 1)) : 0;
     rows.forEach(function (x) {
       var r = Rr * Math.min(Math.sqrt(x.km), max) / max, b = x.b * R;
-      parts.push('<circle cx="' + (C + r * Math.sin(b)).toFixed(1) + '" cy="' + (C - r * Math.cos(b)).toFixed(1) + '" r="' + (x.ok ? 3.2 : 1.6) + '" class="' + (x.ok ? "kp-dot kp-dot--ok" : "kp-dot") + '"/>');
+      var dl = x.ok ? Math.round(450 + rank.get(x) * step) : Math.round(200 + Math.min(x.km, 1600) / 8);
+      parts.push('<circle cx="' + (C + r * Math.sin(b)).toFixed(1) + '" cy="' + (C - r * Math.cos(b)).toFixed(1) + '" r="' + (x.ok ? 3.2 : 1.6) + '" class="' + (x.ok ? "kp-dot kp-dot--ok" : "kp-dot") + '" style="--d:' + dl + '"/>');
     });
-    parts.push('<circle cx="' + C + '" cy="' + C + '" r="4" class="kp-home"/>');
-    return '<svg viewBox="-10 -10 320 320" class="kp-compass" role="img" aria-label="' + esc(o.p + o.n) + "から見た方位と行き先(" + (mag ? "磁北" : "真北") + "・緑の範囲が吉方位)" + '">' + parts.join("") + "</svg>";
+    parts.push('<circle cx="' + C + '" cy="' + C + '" r="4" class="kp-home-wave"/><circle cx="' + C + '" cy="' + C + '" r="4" class="kp-home"/>');
+    return '<svg viewBox="-10 -10 320 320" class="kp-compass" role="img" aria-label="' + esc(o.p + o.n) + "から見た方位と行き先(" + (mag ? "磁北" : "真北") + "・金色の範囲が吉方位)" + '">' + parts.join("") + "</svg>";
   }
 
   function yen(n) { return n ? "¥" + Number(n).toLocaleString("ja-JP") + "〜" : ""; }
@@ -153,7 +173,7 @@
     hit.forEach(function (x) { (by[x.d] = by[x.d] || []).push(x); });
     var best = function (x) { return (x.both ? 1 : 0) * 10 + (x.edge >= 3 ? 1 : 0) * 5 + ((x.a.top[0] || {}).review || 0); };
     var html = '<div class="kp-find-head">' + compass(o, w, G.good, rows, mag) + '<div><p class="kp-find-sum"><b>' + esc(o.p + o.n) + "</b>から見た" + esc(G.label) + "の吉方位は<b>" +
-      (DIRS.filter(function (d) { return G.good.has(d); }).join("・") || "ありません") + "</b>。" + (min ? min + "km以上" : "10km以上") + "離れた行き先は" + hit.length + "地区です。</p>" +
+      (DIRS.filter(function (d) { return G.good.has(d); }).join("・") || "ありません") + "</b>。" + (min ? min + "km以上" : "10km以上") + "離れた行き先は<b class=\"ct-num\" data-ct-count=\"" + hit.length + "\" data-ct-dur=\"700\">" + hit.length + "</b>地区です。</p>" +
       '<p class="ct-caption">' + (w === 45 ? "8方位を45度ずつで分けています。" : "東西南北を30度、ほかを60度で分けています。") + (mag ? "磁北で見ています(この場所の偏角は西へ約" + dc.toFixed(1) + "度)。" : "真北で見ています。") +
       "「どちらの幅でも同じ方位」の印は、30度・60度で分けても45度で分けても同じ方位に入る行き先です。</p></div></div>";
     if (!hit.length) html += '<p class="ct-callout">この条件では行き先が見つかりませんでした。距離の条件を下げるか、別の月を選んでください。海に向いた方角では陸の行き先がないこともあります。</p>';
@@ -169,6 +189,8 @@
       html += "</ol>" + (xs.length > 3 ? '<button type="button" class="ct-btn ct-btn--ghost kp-more-btn">' + d + "の残り" + (xs.length - 3) + "地区を見る</button>" : "");
     });
     $("#kp-result").innerHTML = html;
+    try { window.CT && CT.count($("#kp-result")); } catch (e) {}
+    $$(".kp-area", $("#kp-result")).forEach(function (li) { li.classList.add("ct-card--lift"); });
     track("tool_use", { tool: "kippoui_finder" });
   }
 

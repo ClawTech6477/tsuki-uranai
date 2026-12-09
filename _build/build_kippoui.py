@@ -80,7 +80,7 @@ def shell():
     return head, foot
 
 
-def page(fname, title, desc, h1, lead, body, ld, crumb):
+def page(fname, title, desc, h1, lead, body, ld, crumb, hero=None):
     head, foot = shell()
     url = BASE + fname.replace("index.html", "")
     head = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head, flags=re.S)
@@ -98,13 +98,119 @@ def page(fname, title, desc, h1, lead, body, ld, crumb):
     head = head.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<base href="/">', 1)   # 下の階層でも共通の css・ナビがそのまま効く
     head = head.replace('href="#main"', f'href="{fname}#main"').replace(' aria-current="page"', "")
     foot = re.sub(r"最終更新 \d{4}-\d{2}-\d{2}", f"最終更新 {TODAY}", foot)
-    html = (head + '<main id="main" class="ct-container">\n'
-            f'<nav class="ct-crumb" aria-label="パンくず"><a href="./">ホーム</a> › {crumb}</nav>\n'
-            '<section class="ct-section" style="padding-top:var(--ct-s-5);padding-bottom:var(--ct-s-2)">\n'
-            f'<h1 class="ct-h1">{h1}</h1>\n<p class="ct-lead">{lead}</p>\n</section>\n{body}\n</main>' + foot)
+    crumb_html = f'<nav class="ct-crumb" aria-label="パンくず"><a href="./">ホーム</a> › {crumb}</nav>\n'
+    if hero:      # 2026-12-09 第3版: 夜空の帯+方位盤(見た目と動きの実測 visual_motion_20261209.json を受けて)
+        top = hero(crumb_html, h1, lead)
+    else:
+        top = (crumb_html + '<section class="ct-section" style="padding-top:var(--ct-s-5);padding-bottom:var(--ct-s-2)">\n'
+               f'<h1 class="ct-h1">{h1}</h1>\n<p class="ct-lead">{lead}</p>\n</section>')
+    # 読了バー(11)・数字の数え上げ(04)は共通の ct-motion.js。方位盤・行き先の点の動きは kippoui.js と tsuki.css
+    foot = foot.replace("</body>", '<script defer src="https://clawtechjp.com/ui/ct-motion.js"></script>\n</body>', 1)
+    html = (head.replace("<body>", '<body>\n<div class="ct-readbar" data-ct-progress aria-hidden="true"></div>', 1)
+            + '<main id="main" class="ct-container">\n' + top + f'\n{body}\n</main>' + foot)
     out = ROOT / fname
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+
+
+# ---------- 2026-12-09 第3版: 夜空の帯と方位盤(SVG) ----------
+# 競合の見た目と動きの実測(data/research/tsuki_kippoui/visual_motion_20261209.json): 吉方位の上位10件は
+# 最初の画面が白〜明るい灰(9/10)、方位盤は画像の貼り付け(4件)か無し・SVG で描く物 0件、読み込み時の演出 0件。
+# ここでは方位盤を SVG で描き、扇が開く・目盛りの輪が描かれる・吉の扇が光る、を CSS の動き(JS なしで動く)で入れる。
+EDGE_DEG = [15, 75, 105, 165, 195, 255, 285, 345]      # 東西南北30度・ほか60度(画面の既定と同じ)
+
+
+def _pt(c, r, deg):
+    return c + r * math.sin(math.radians(deg)), c - r * math.cos(math.radians(deg))
+
+
+def sky_svg():
+    """星(決まった乱数で毎回同じ並び)と三日月。座標は割合・半径は px(縦長の画面でも星が大きくならない)。絵ファイルを使わない"""
+    import random
+    rnd = random.Random(YEAR * 7 + 3)
+    stars = []
+    for i in range(70):
+        x, y = rnd.uniform(0, 100), rnd.uniform(0, 100)
+        r = rnd.choice([.6, .7, .8, .9, 1.1, 1.4])
+        stars.append(f'<circle cx="{x:.1f}%" cy="{y:.1f}%" r="{r}" style="--t:{rnd.randint(0, 1100)}ms;--o:{rnd.uniform(.3, .85):.2f}"/>')
+    moon = ('<svg x="100%" y="14" width="56" height="56" viewBox="-6 -6 36 36" overflow="visible" class="kp-moon"><g transform="translate(-46 0)">'
+            '<circle cx="12" cy="12" r="17" class="kp-moon__halo"/><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g></svg>')
+    return ('<svg class="kp-sky" aria-hidden="true" focusable="false">'
+            f'<g class="kp-stars">{"".join(stars)}</g>{moon}</svg>\n')
+
+
+def dial_svg(h):
+    """年盤の方位盤。h=0 は一覧用(誰にとっても凶の方角だけ印)。色だけで区別しない=扇の中に「吉」「凶」の字"""
+    C, R = 150, 104
+    good = set(D["good"][str(h)]) if h else set()
+    rs = reasons(h if h else 5)
+    bad = {d for d in DIRS if (rs[d] if h else [k for k in rs[d] if k in ("五黄殺", "暗剣殺", "歳破")])}
+    secs, labs = [], []
+    for i, d in enumerate(DIRS):
+        a0, a1 = EDGE_DEG[(i + 7) % 8], EDGE_DEG[i]
+        if a1 < a0:
+            a1 += 360
+        p0, p1 = _pt(C, R, a0), _pt(C, R, a1)
+        kind = "good" if d in good else ("bad" if d in bad else "mid")
+        secs.append(f'<path d="M{C} {C}L{p0[0]:.1f} {p0[1]:.1f}A{R} {R} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}Z" class="kp-dl-s kp-dl-s--{kind}" style="--i:{i}"/>')
+        am = (a0 + a1) / 2
+        tx, ty = _pt(C, R + 20, am)
+        labs.append(f'<text x="{tx:.1f}" y="{ty + 5:.1f}" class="kp-dl-dir">{d}</text>')
+        sx, sy = _pt(C, R * .66, am)
+        mark = "吉" if kind == "good" else ("凶" if kind == "bad" else "")
+        labs.append(f'<text x="{sx:.1f}" y="{sy - (3 if mark else -4):.1f}" class="kp-dl-star kp-dl-star--{kind}" style="--i:{i}">{STAR[D["board"][d]][:2]}</text>')
+        if mark:
+            labs.append(f'<text x="{sx:.1f}" y="{sy + 13:.1f}" class="kp-dl-mk kp-dl-mk--{kind}" style="--i:{i}">{mark}</text>')
+    ticks = []
+    for k in range(72):
+        deg = k * 5
+        r0 = R + 4
+        r1 = R + (11 if deg % 15 == 0 else 7)
+        a, b = _pt(C, r0, deg), _pt(C, r1, deg)
+        ticks.append(f"M{a[0]:.1f} {a[1]:.1f}L{b[0]:.1f} {b[1]:.1f}")
+    nx, ny = _pt(C, R + 34, 0)
+    label = (f"{YEAR}年の年盤(上が北)。" + (f"{STAR[h]}の吉方位は{'・'.join(d for d in DIRS if d in good)}、凶方位は{'・'.join(d for d in DIRS if d in bad)}"
+                                          if h else f"誰にとっても凶の方角は{'・'.join(d for d in DIRS if d in bad)}"))
+    return (f'<svg class="kp-dial" viewBox="0 0 300 300" role="img" aria-label="{label}">'
+            f'<circle cx="{C}" cy="{C}" r="{R + 26}" class="kp-dl-ring" pathLength="1"/>'
+            f'<g class="kp-dl-rot"><path d="{"".join(ticks)}" class="kp-dl-tick"/></g>'
+            f'<g class="kp-dl-secs">{"".join(secs)}</g>'
+            f'<circle cx="{C}" cy="{C}" r="{R}" class="kp-dl-edge"/>'
+            f'{"".join(labs)}'
+            f'<circle cx="{C}" cy="{C}" r="30" class="kp-dl-mid"/>'
+            f'<text x="{C}" y="{C + 1}" class="kp-dl-mid-s">{STAR[D["center"]][:2]}</text><text x="{C}" y="{C + 16}" class="kp-dl-mid-l">中宮</text>'
+            f'<path d="M{nx:.1f} {ny - 7:.1f}l5 9h-10z" class="kp-dl-n"/></svg>')
+
+
+def hero_html(h):
+    """星ページ(h=1〜9)と一覧(h=0)の最初の画面。見出しとリード文は最初から見えている(LCP に出現の動きを掛けない)"""
+    def build(crumb_html, h1, lead):
+        if h:
+            good = [d for d in DIRS if d in set(D["good"][str(h)])]
+            rs = reasons(h)
+            bad = [d for d in DIRS if rs[d]]
+            chips = ('<div class="kp-hero__ans"><span class="kp-hero__k">吉方位</span>'
+                     + "".join(f'<b class="kp-chip kp-chip--good" style="--i:{i}">{d}</b>' for i, d in enumerate(good))
+                     + '</div><div class="kp-hero__ans kp-hero__ans--bad"><span class="kp-hero__k">凶方位</span>'
+                     + "".join(f'<span class="kp-chip kp-chip--bad">{d}</span>' for d in bad) + "</div>")
+            cta = (f'<a class="ct-btn ct-btn--primary ct-btn--shine kp-hero__cta" href="kippoui/{YEAR}/{SLUG[h]}.html#yukisaki">'
+                   '自宅から見た行き先と宿を出す</a>') if STAGE.get("exits", True) else ""
+        else:
+            chips = ('<div class="kp-hero__ans kp-hero__ans--bad"><span class="kp-hero__k">誰にとっても凶</span>'
+                     + "".join(f'<span class="kp-chip kp-chip--bad">{d}</span>' for d in DIRS
+                               if [k for k in reasons(5)[d] if k in ("五黄殺", "暗剣殺", "歳破")]) + "</div>")
+            cta = '<a class="ct-btn ct-btn--primary ct-btn--shine kp-hero__cta" href="kippoui/{0}/#kp-birth-sec">生年月日から本命星を出す</a>'.format(YEAR)
+        w1, w2 = len(format(len(ORIGINS), ",")), len(str(AREAS["areas_with_hotels"]))
+        stats = (f'<p class="kp-hero__stats"><span><b class="ct-num" data-ct-count="{len(ORIGINS)}" style="min-width:{w1}ch">{len(ORIGINS):,}</b>市区町村から</span>'
+                 f'<span><b class="ct-num" data-ct-count="{AREAS["areas_with_hotels"]}" style="min-width:{w2}ch">{AREAS["areas_with_hotels"]}</b>地区の宿まで方角と距離を計算</span></p>')
+        return (f'<section class="kp-hero"><div class="kp-hero__bg" aria-hidden="true"></div>{sky_svg()}'
+                f'<div class="kp-hero__in">{crumb_html}<p class="kp-hero__ad">このページには広告(PR)を含みます。宿と電話占いのリンクから予約・申し込みがあると、運営者に紹介料が入ります。</p><div class="kp-hero__grid"><div class="kp-hero__txt">'
+                f'<p class="kp-hero__eye">九星気学・{YEAR}年の年盤({START}〜{END})</p>'
+                f'<h1 class="ct-h1 kp-hero__h1">{h1}</h1><p class="kp-hero__lead">{lead}</p>{chips}'
+                f'{cta}{stats}</div>'
+                f'<figure class="kp-hero__dial" data-kp-in>{dial_svg(h)}<figcaption>上が北・東西南北30度/ほか60度</figcaption></figure>'
+                '</div></div></section>')
+    return build
 
 
 def board_html(h):
@@ -112,16 +218,16 @@ def board_html(h):
     cells = []
     for d in GRID:
         if d == "中":
-            cells.append(f'<div class="kp-cell kp-mid"><span class="kp-dir">中央</span><b>{STAR[D["center"]]}</b></div>')
+            cells.append(f'<div class="kp-cell kp-mid" style="--i:{len(cells)}"><span class="kp-dir">中央</span><b>{STAR[D["center"]]}</b></div>')
             continue
         s = STAR[D["board"][d]]
         if d in good:
-            cells.append(f'<div class="kp-cell kp-good"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">◎ 吉方位</span></div>')
+            cells.append(f'<div class="kp-cell kp-good" style="--i:{len(cells)}"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">◎ 吉方位</span></div>')
         elif rs[d]:
-            cells.append(f'<div class="kp-cell kp-bad"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">× {"・".join(rs[d])}</span></div>')
+            cells.append(f'<div class="kp-cell kp-bad" style="--i:{len(cells)}"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">× {"・".join(rs[d])}</span></div>')
         else:
-            cells.append(f'<div class="kp-cell"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">― どちらでもない</span></div>')
-    return ('<div class="kp-board" role="img" aria-label="' + f'{YEAR}年の年盤。{STAR[h]}の吉方位は{"・".join(d for d in DIRS if d in good)}' + '">'
+            cells.append(f'<div class="kp-cell" style="--i:{len(cells)}"><span class="kp-dir">{d}</span><b>{s}</b><span class="kp-mark">― どちらでもない</span></div>')
+    return ('<div class="kp-board" data-kp-in role="img" aria-label="' + f'{YEAR}年の年盤。{STAR[h]}の吉方位は{"・".join(d for d in DIRS if d in good)}' + '">'
             + "".join(cells) + "</div>")
 
 
@@ -204,8 +310,7 @@ def star_page(h):
         ("家族で本命星が違う時は、どの方角に行けばいいですか?", "全員の吉方位が重なる方角を選ぶのが理想とされます。重ならない時は、旅行の目的に一番関わる人(引っ越しなら世帯主など)の吉方位を優先する考え方が一般的です。それぞれの星のページで行き先一覧を出して見比べてください。"),
     ]
     fhtml, fn = finder_html(h) if STAGE.get("exits", True) else ("", 0)
-    body = f"""<section class="ct-section"><p class="ct-callout"><b>{ans}</b><br>期間は{START}(立春)から{END}までです。<a href="kippoui/{YEAR}/{SLUG[h]}.html#yukisaki">あなたの家から見た行き先と宿を見る</a></p></section>
-<section class="ct-section"><h2 class="ct-h2">{YEAR}年の年盤と{name}の吉方位</h2>
+    body = f"""<section class="ct-section"><h2 class="ct-h2">{YEAR}年の年盤と{name}の吉方位</h2>
 <p class="ct-caption">地図と同じ向き(上が北)で並べています。◎=吉方位 / ×=凶方位 / ―=どちらでもない</p>
 {board_html(h)}
 {table_html(h)}</section>
@@ -226,19 +331,20 @@ def star_page(h):
 <section class="ct-section"><h2 class="ct-h2">ほかの本命星の{YEAR}年の吉方位</h2>{others(h)}
 <p><a href="kippoui/{YEAR}/">{YEAR}年の吉方位 9つの星の一覧</a></p></section>
 {faq_html(items)}
+<section class="ct-section">{tel_box("faq")}</section>
 {data_script(h)}"""
     page(f"kippoui/{YEAR}/{SLUG[h]}.html", f"{name}の{YEAR}年の吉方位は{g}｜月の占い",
          f"{ans}期間は{START}(立春)から{END}まで。年盤の図と8方位ごとの吉凶、月ごとの吉方位に加え、自宅の市区町村から見た吉方位の行き先と評価の高い宿を出せます。",
          f'<span class="tk-nw">{name}の</span><span class="tk-nw">{YEAR}年の吉方位</span>',
-         f"{YEAR}年の年盤の図、8方位ごとの吉凶とその理由、月ごとの吉方位、自宅から見た吉方位の行き先と宿をまとめました。", body, [faq_ld(items)],
-         f'<a href="kippoui/{YEAR}/">{YEAR}年の吉方位</a> › {name}')
+         ans, body, [faq_ld(items)],
+         f'<a href="kippoui/{YEAR}/">{YEAR}年の吉方位</a> › {name}', hero=hero_html(h))
 
 
 def common_bad_html():
     r = reasons(5)          # 五黄土星の時は本命殺も五黄殺と同じ所なので、誰にとっても凶の3つだけを取る
     lis = "".join(f"<li><b>{d}</b>: {k}。{KYOU[k]}。</li>" for d in DIRS for k in r[d] if k in ("五黄殺", "暗剣殺", "歳破"))
     return (f'<section class="ct-section"><h2 class="ct-h2">{YEAR}年は誰にとっても凶の方角</h2><p class="ct-body">本命星に関係なく、次の方角は{YEAR}年の年盤で凶とされます。引っ越しや長い滞在の行き先には選ばないのが九星気学の考え方です。</p>'
-            f'<ul class="kp-list">{lis}</ul></section>')
+            f'<ul class="kp-list">{lis}</ul>{tel_box("kyou")}</section>')
 
 
 def hub_page():
@@ -259,12 +365,13 @@ def hub_page():
 {HOWTO}
 {RULE}
 {faq_html(items)}
+<section class="ct-section">{tel_box("faq")}</section>
 {data_script(0)}"""
     page(f"kippoui/{YEAR}/index.html", f"{YEAR}年の吉方位 一覧(本命星9つ)｜月の占い",
          f"{YEAR}年({KANSHI}・{STAR[D['center']]}中宮)の吉方位を、一白水星から九紫火星まで本命星ごとに一覧にしました。期間は{START}の立春から{END}まで。生まれ年から本命星も確かめられます。",
          f'<span class="tk-nw">{YEAR}年の吉方位</span> <span class="tk-nw">本命星9つの一覧</span>',
          f"{YEAR}年は{STAR[D['center']]}が中央に入る年です。{START}(立春)から{END}までの吉方位を、本命星ごとにまとめました。",
-         body, [faq_ld(items)], f"{YEAR}年の吉方位")
+         body, [faq_ld(items)], f"{YEAR}年の吉方位", hero=hero_html(0))
 
 
 # ---------- 2026-12-09 第2版: 競合の実測(data/research/tsuki_kippoui/competitors_20261209.json)を受けて足した段 ----------
@@ -447,7 +554,7 @@ def finder_html(h):
 <button type="submit" class="ct-btn ct-btn--primary">この条件で行き先を出す</button>
 <p id="kp-status" class="ct-caption" aria-live="polite"></p>
 </form>
-<div id="kp-result" aria-live="polite">{res}</div>
+<div id="kp-result" aria-live="polite" data-kp-in>{res}</div>
 <p class="ct-note kp-credit">宿の情報: <a href="https://webservice.rakuten.co.jp/" rel="noopener" target="_blank">Supported by Rakuten Developers</a>(楽天トラベル {AREAS["built"][:10]} 時点)。行き先の位置は地区内の宿の位置の中央値です。月を選ぶと「年の盤で凶ではなく、その月の盤で吉」の方位で探します。</p>
 </section>""", n
 
@@ -498,7 +605,7 @@ def month_matrix_html():
 
 
 def birth_html(h=None):
-    return ('<section class="ct-section"><h2 class="ct-h2">生年月日から本命星を出す</h2>'
+    return ('<section class="ct-section" id="kp-birth-sec"><h2 class="ct-h2">生年月日から本命星を出す</h2>'
             '<form id="kp-birth" class="kp-birth ct-panel"><label>生年月日<input type="date" id="kp-bd" class="ct-input" min="1920-01-01" max="2030-12-31" required></label>'
             '<button type="submit" class="ct-btn ct-btn--primary">本命星を出す</button></form>'
             '<div id="kp-birth-out" aria-live="polite"></div>'
@@ -515,8 +622,35 @@ def mean_html(h):
             f'<ul class="kp-list">{lis}</ul></section>'
             f'<section class="ct-section"><h2 class="ct-h2">{YEAR}年に{STAR[h]}が避けたい方角(凶方位)</h2>'
             '<p class="ct-body">凶方位への引っ越しや長い旅行は避けるのが九星気学の考え方です。通勤や買い物のような毎日の移動は気にしなくてよいとする流派がほとんどです。</p>'
-            f'<ul class="kp-list">{bad}</ul></section>')
+            f'<ul class="kp-list">{bad}</ul>{tel_box("kyou")}</section>')
 
+
+
+# ---------- 2026-12-09 第3版: ココナラ電話占い(A8 s00000012624002・掲載サイト 007=tsuki で発行したリンク) ----------
+# 置き場: 凶方位の段の終わりと、よくある質問の直後(方角で迷った時の次の一手)。PR 表記+rel=sponsored+site_click(program=coconala_tel)
+# A8 の決まり: 広告とわかる表示を最初の画面に置く(夜空の帯の上)・リンクは発行したまま変えない・掲載URLは公開後に提出
+TEL_URL = "https://px.a8.net/svt/ejp?a8mat=4BGGBB+3O6DPE+2PEO+BWVTE"
+TEL_IMP = "https://www15.a8.net/0.gif?a8mat=4BGGBB+3O6DPE+2PEO+BWVTE"
+TEL_TEXT = {
+    "kyou": ("凶方位に引っ越すことになった時は", "転勤や家の事情で凶方位へ移ることが決まった、家族の本命星で吉方位が重ならない。そんな時は、九星気学を扱う占い師に電話で事情を話して、時期や方位除けの考え方を聞く方法もあります。"),
+    "faq": ("このページで決めきれない時は", "流派で答えが分かれる境目の方角や、自分の事情に当てはめた時の考え方は、九星気学を扱う占い師に電話で聞くこともできます。"),
+}
+TEL_NOTE = {
+    "kyou": "ココナラは、登録している占い師に電話で相談できるサービスです(運営 株式会社ココナラ)。料金は占い師ごとに1分あたりで決まっていて、相談の前に画面で確かめられます。リンクから申し込まれると運営者に紹介料が入ります。",
+    "faq": "相談の料金は占い師ごとに違います。広告のリンクです(申し込みがあると運営者に紹介料が入ります)。",
+}
+PHONE_SVG = ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>')
+
+
+def tel_box(kind):
+    h, b = TEL_TEXT[kind]
+    return (f'<aside class="kp-tel ct-card--lift" aria-label="電話で相談できるサービス(広告)"><div class="kp-tel__ic">{PHONE_SVG}</div><div class="kp-tel__body">'
+            f'<p class="kp-tel__h"><span class="ct-pr">PR</span> {h}</p><p class="kp-tel__b">{b}</p>'
+            f'<a class="kp-tel__a" href="{TEL_URL}" rel="nofollow sponsored noopener" target="_blank" data-aff="coconala_tel" data-src="{kind}">電話占い【ココナラ】を見る</a>'
+            f'<img class="kp-imp" border="0" width="1" height="1" src="{TEL_IMP}" alt="">'
+            f'<p class="kp-tel__n">{TEL_NOTE[kind]}</p>'
+            '</div></aside>')
 
 HOWTO = ('<section class="ct-section"><h2 class="ct-h2">方角の測り方で結果が変わる3つの点</h2><div class="ct-body">'
          '<p><b>1. どこから測るか。</b>ふだん寝起きしている自宅が起点です。都道府県庁や最寄り駅を起点にすると、県境近くに住む人ほど方角がずれます。このページは市区町村の役所の位置から測っています。</p>'
