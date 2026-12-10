@@ -8,7 +8,7 @@ const AFFILIATE_URLS = {
   madia: "#madia", // s00000027461001
   sera: "#sera", // s00000022005002
   kizuna: "#kizuna", // s00000017482001
-  coconala_tel: "https://px.a8.net/svt/ejp?a8mat=4BGGBB+3O6DPE+2PEO+BWVTE", // s00000012624002
+  coconala_tel: "https://px.a8.net/svt/ejp?a8mat=4BGGBB+3O6DPE+2PEO+BZO4J", // s00000012624002
 };
 
 /* 実効EPC(円・2026-12-04 A8 の実測 EPC×確定率)。a8_link_sync が提携済みの実測で書き換える */
