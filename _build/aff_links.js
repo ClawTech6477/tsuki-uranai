@@ -21,4 +21,5 @@ const EFF_EPC = {
 
 /* ct-aff-loop: 案件ごとのクリック率の倍率(a8mat の案件部分 → 倍率。データが無ければ1) */
 var CTR_W = {
+  "3O6DPE+2PEO": 1.0,
 };
